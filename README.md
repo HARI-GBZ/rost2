@@ -14,7 +14,8 @@ directly (Fast DDS, Cyclone DDS and Zenoh networks) and needs no Python, rclpy o
 
 * **Drop-in.** All 20 commands of ROS 2 Lyrical: `topic`, `node`, `service`, `param`, `action`, `bag`,
   `launch`, `run`, `doctor`, `security`, `pkg create`, ... down to the help text and error messages.
-* **Light.** Recording 1 MB images at 30 Hz: 26 MB of memory instead of 92 MB.
+* **Light.** `ros2 run` stays in memory next to every node it starts: about 280 MB for 10 nodes. `rost2 run` becomes
+  the node and adds nothing ([test](tools/bench/run_memory.sh)). Recording 1 MB images at 30 Hz: 26 MB instead of 92 MB.
 * **Made for agents too.** `rost2 diagnose` checks a whole robot in one call, and `rost2 mcp` connects Claude,
   Codex and others, [read-only](#for-ai-agents).
 * **Checked, not claimed.** 2,889 checks against the real `ros2` ([how](#is-it-really-the-same)).
