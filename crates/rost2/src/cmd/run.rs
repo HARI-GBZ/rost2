@@ -1,12 +1,16 @@
-//! Process handling of `ros2 run` (`ros2run/api/__init__.py: run_executable`):
-//! the executable runs as a child (not exec), so rost2 can report how it ended
-//! (`[ros2run]: Segmentation fault`, `[ros2run]: Process exited with failure 3`)
-//! and return its status like Python does.
+//! `run`: rost2 replaces itself with the executable (exec), so nothing of rost2
+//! stays in memory next to the node, and signals and the exit status are the
+//! node's own.
+//!
+//! `ros2 run` (`ros2run/api/__init__.py: run_executable`) waits next to the node
+//! instead and reports how it ended (`[ros2run]: Segmentation fault`,
+//! `[ros2run]: Process exited with failure 3`). `ROST2_RUN_WAIT=1` does the same.
 
 use std::path::Path;
 use std::sync::atomic::{AtomicI32, Ordering};
 
 const MSG_PREFIX: &str = "[ros2run]:";
+pub const WAIT_ENV: &str = "ROST2_RUN_WAIT";
 
 static CHILD: AtomicI32 = AtomicI32::new(0);
 
@@ -110,7 +114,18 @@ fn py_repr(s: &str) -> String {
     crate::argparse::parse::py_repr(s)
 }
 
-/// Run `prefix + [exe] + argv`, wait, report like ros2run, return its status.
+fn cannot_start(program: &str, e: &std::io::Error) -> i32 {
+    let what = match e.raw_os_error().unwrap_or(0) {
+        2 => "FileNotFoundError: [Errno 2] No such file or directory",
+        13 => "PermissionError: [Errno 13] Permission denied",
+        _ => "OSError",
+    };
+    eprintln!("Traceback (most recent call last):\n{what}: {}", py_repr(program));
+    1
+}
+
+/// Become `prefix + [exe] + argv`. Returns only if that program cannot start, or
+/// with its status when `ROST2_RUN_WAIT=1` asks to wait and report like ros2run.
 pub fn run_executable(exe: &Path, argv: &[String], prefix: Option<&str>) -> i32 {
     let mut cmd: Vec<String> = Vec::new();
     if let Some(p) = prefix {
@@ -124,25 +139,23 @@ pub fn run_executable(exe: &Path, argv: &[String], prefix: Option<&str>) -> i32 
     }
     cmd.push(exe.to_string_lossy().into_owned());
     cmd.extend(argv.iter().cloned());
+    let mut command = std::process::Command::new(&cmd[0]);
+    command.args(&cmd[1..]);
+    if std::env::var_os(WAIT_ENV).is_none_or(|v| v != "1") {
+        use std::io::Write;
+        use std::os::unix::process::CommandExt;
+        let _ = std::io::stdout().flush();
+        return cannot_start(&cmd[0], &command.exec());
+    }
     for s in [libc::SIGINT, libc::SIGTERM] {
         install(s, report_and_forward);
     }
     for s in [libc::SIGHUP, libc::SIGQUIT] {
         install(s, forward);
     }
-    let child = std::process::Command::new(&cmd[0]).args(&cmd[1..]).spawn();
-    let mut child = match child {
+    let mut child = match command.spawn() {
         Ok(c) => c,
-        Err(e) => {
-            let code = e.raw_os_error().unwrap_or(0);
-            let what = match code {
-                2 => "FileNotFoundError: [Errno 2] No such file or directory",
-                13 => "PermissionError: [Errno 13] Permission denied",
-                _ => "OSError",
-            };
-            eprintln!("Traceback (most recent call last):\n{what}: {}", py_repr(&cmd[0]));
-            return 1;
-        }
+        Err(e) => return cannot_start(&cmd[0], &e),
     };
     CHILD.store(child.id() as i32, Ordering::SeqCst);
     let status = loop {

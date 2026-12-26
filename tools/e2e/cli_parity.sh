@@ -110,6 +110,8 @@ check_stdin interface_show_pipe 'std_msgs/msg/String' interface show -
 check_stdin interface_show_pipe_blank $'\n' interface show -
 
 # ---- ros2 run -----------------------------------------------------------------
+# These compare what ros2 run reports afterwards, so rost2 has to wait too.
+export ROST2_RUN_WAIT=1
 check_err run_no_pkg run no_such_pkg foo
 check_err run_no_exe run demo_nodes_cpp no_such_exe
 check_err run_prefix_args run --prefix "sh -c 'echo \"prefix:\$0:\$#\"' pre" demo_nodes_cpp talker a 'b c' --flag -- -x
@@ -136,6 +138,25 @@ sigint_case() {
 sigint_case ros2 "$OUT/run_sigint.ros2"
 sigint_case "$ROST2" "$OUT/run_sigint.rost2"
 ok run_sigint_report '[ "$(grep -E "^\[ros2run\]|^rc=" "$OUT/run_sigint.ros2")" = "$(grep -E "^\[ros2run\]|^rc=" "$OUT/run_sigint.rost2")" ]'
+
+unset ROST2_RUN_WAIT
+# Default: rost2 becomes the node. Same process id, no rost2 left, the node's own status.
+R=/tmp/run_exec; rm -f $R.*
+$ROST2 run --prefix "sh -c 'echo \$\$ >$R.pid; tr \"\\0\" \" \" </proc/\$\$/cmdline >$R.cmd; exit 3' --" demo_nodes_cpp talker >$R.out 2>&1 & pid=$!
+wait $pid; rc=$?
+ok run_exec_same_pid '[ "$(cat $R.pid)" = "$pid" ]'
+ok run_exec_status '[ $rc = 3 ] && [ ! -s $R.out ]'
+ok run_exec_replaced '! grep -q rost2 $R.cmd'
+$ROST2 run --prefix "sh -c 'kill -SEGV \$\$' --" demo_nodes_cpp talker >/dev/null 2>&1; rc=$?
+ok run_exec_segv '[ $rc = 139 ]'
+$ROST2 run --prefix "sh -c 'echo \"\$0:\$#\"' pre" demo_nodes_cpp talker a 'b c' --flag >$R.out 2>&1
+ok run_exec_args '[ "$(cat $R.out)" = "pre:4" ]'
+$ROST2 run --prefix /no/such/program demo_nodes_cpp talker >$R.out 2>&1; rc=$?
+ok run_exec_cannot_start '[ $rc = 1 ] && grep -q FileNotFoundError $R.out'
+sh -c 'echo x' | $ROST2 run --prefix "sh -c 'grep SigIgn /proc/self/status' --" demo_nodes_cpp talker >$R.sig
+ok run_exec_sigpipe_default '[ $(( 0x$(awk "{print \$2}" $R.sig) & 0x1000 )) = 0 ]'
+timeout -s INT 4 $ROST2 run demo_nodes_cpp talker >$R.out 2>&1
+ok run_exec_talker_runs 'grep -q Publishing $R.out'
 
 # ---- graph-backed spellings (abbreviations, combined flags, canonical forms) -----
 if [ -z "${SKIP_GRAPH:-}" ]; then

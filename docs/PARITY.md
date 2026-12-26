@@ -137,6 +137,10 @@ only), data-sharing, QoS profiles from XML (`RMW_FASTRTPS_USE_QOS_FROM_XML`).
 * `--no-daemon` without `--spin-time`: ros2cli spins exactly 0.5 s; rost2 waits until the graph
   is complete (at most 5 s), so it can list more and take longer. An explicit `--spin-time`
   spins that long in both.
+* `run`: rost2 replaces itself with the node, so it uses no memory next to it, and signals and the
+  exit status are the node's own (a crash is seen as the signal, 139 in a shell, not 245).
+  `ros2 run` stays next to the node and prints `[ros2run]: Process exited with failure 3` and the
+  like; `ROST2_RUN_WAIT=1` makes rost2 do the same.
 * `launch`: `.launch.py` files run on embedded RustPython, so ones that import C extensions
   (rclpy, numpy) cannot load; `OpaqueCoroutine` is not supported; `--debug` prints a subset.
   Python launch's shutdown errors are reproduced (a second Shutdown after ctrl-c with the
