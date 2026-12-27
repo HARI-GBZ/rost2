@@ -145,7 +145,7 @@ pub fn struct_node(s: &Struct, opts: &Options) -> Node {
 
 /// `message_to_yaml` (what `ros2 topic echo` prints before `---`).
 pub fn to_yaml(s: &Struct, opts: &Options, flow_style: bool) -> String {
-    yaml::dump_message(&struct_node(s, opts), flow_style)
+    yaml::dump(&struct_node(s, opts), flow_style)
 }
 
 /// Any value (e.g. a `--field` selection) as YAML or Python `str()`.

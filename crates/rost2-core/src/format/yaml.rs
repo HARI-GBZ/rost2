@@ -573,9 +573,10 @@ impl Emitter {
     }
 }
 
-/// `yaml.dump` of a message's `OrderedDict` as rosidl_runtime_py and
-/// ros2cli do it: their representer fixes no flow style for mappings, so
+/// `yaml.dump` of a message's `OrderedDict` as `service echo` and `action echo`
+/// do it: their representer fixes no flow style for mappings, so
 /// `default_flow_style=True` only affects sequences (and what is in them).
+/// `topic echo` was the same until rosidl_runtime_py 0.15.3; it uses `dump` now.
 pub fn dump_message(node: &Node, flow_style: bool) -> String {
     match node {
         Node::Map(m) if !m.is_empty() => {
