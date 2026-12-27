@@ -1,6 +1,7 @@
 """Python launch API features: substitutions, conditions, opaque functions, handlers."""
 
 import os
+from typing import List
 
 import yaml
 
@@ -16,6 +17,7 @@ from launch.launch_description_sources import AnyLaunchDescriptionSource
 from launch.substitutions import (EnvironmentVariable, LaunchConfiguration, PathJoinSubstitution,
                                   PythonExpression, TextSubstitution, ThisLaunchFileDir)
 from launch_ros.actions import Node, PushROSNamespace, SetParameter
+from launch_ros.parameter_descriptions import Parameter, ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
 
@@ -37,8 +39,14 @@ def opaque(context, extra):
     name = LaunchConfiguration('who').perform(context)
     data = yaml.safe_load('{a: 1, b: [x, y]}')
     os.environ['FROM_OPAQUE'] = 'opaque-env'
+    items = ParameterValue(LaunchConfiguration('items', default='[a, b]'), value_type=List[str])
+    empty = ParameterValue(LaunchConfiguration('nothing', default='[]'), value_type=List[str])
+    rule = Parameter(['p_', LaunchConfiguration('who')], LaunchConfiguration('num', default='7'), value_type=int)
     return [
         LogInfo(msg='opaque sees who={} extra={} yaml={}'.format(name, extra, data)),
+        LogInfo(msg='evaluated {} {} {} {}'.format(items.evaluate(context), items.value, empty.evaluate(context),
+                                                   ParameterValue('7', value_type=str).evaluate(context))),
+        LogInfo(msg='rule {} {} {} {}'.format(rule.evaluate(context), rule.name, rule.value, rule.value_type)),
         SetLaunchConfiguration('from_opaque', name + '!'),
     ]
 

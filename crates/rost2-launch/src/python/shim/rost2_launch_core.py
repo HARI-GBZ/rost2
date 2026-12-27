@@ -2139,14 +2139,19 @@ class ParameterValue:
     def __init__(self, value, *, value_type=None):
         self.__value = value
         self.__value_type = value_type
+        self.__evaluated = None
 
     @property
     def value(self):
-        return self.__value
+        return self.__value if self.__evaluated is None else self.__evaluated
 
     @property
     def value_type(self):
         return self.__value_type
+
+    def evaluate(self, context):
+        self.__evaluated = perform_typed_substitution(context, self.value, self.__value_type)
+        return self.__evaluated
 
     def _pvd(self):
         return {'p': 'desc', 'v': _typed_d(self.__value), 'vtype': _type_id(self.__value_type)}
@@ -2156,14 +2161,25 @@ class ParameterDescription:
     def __init__(self, name, value, *, value_type=None):
         self.__name = normalize_to_list_of_substitutions(name)
         self.__value = ParameterValue(value, value_type=value_type)
+        self.__evaluated = None
 
     @property
     def name(self):
-        return self.__name
+        return self.__name if self.__evaluated is None else self.__evaluated[0]
 
     @property
     def value(self):
         return self.__value.value
+
+    @property
+    def value_type(self):
+        return self.__value.value_type
+
+    def evaluate(self, context):
+        if self.__evaluated is None:
+            name = perform_substitutions(context, self.__name)
+            self.__evaluated = (name, self.__value.evaluate(context))
+        return self.__evaluated
 
     def _rd(self):
         d = self.__value._pvd()
