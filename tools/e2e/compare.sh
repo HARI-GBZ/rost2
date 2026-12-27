@@ -271,7 +271,9 @@ sleep 1
 ros2 topic pub -t 3 /from_ros2 std_msgs/msg/String "{data: 'hello from python'}" >/dev/null 2>&1
 wait $I2
 if grep -q "hello from python" "$OUT/interop2"; then pass=$((pass+1)); echo "PASS interop_pub_ros2_to_rost2"; else fail=$((fail+1)); echo "FAIL interop_pub_ros2_to_rost2"; cat "$OUT/interop2" | head -5; fi
-hzout=$(timeout 3.5 $ROST2 topic hz /fixed 2>/dev/null | grep -m1 "average rate" || true)
+# The last report: the first one covers a single second, which a busy CI machine makes uneven.
+hzout=$(timeout -s INT 8 $ROST2 topic hz /fixed 2>/dev/null | grep "average rate" | tail -1 || true)
 if echo "$hzout" | grep -qE "average rate: (9|10)\."; then pass=$((pass+1)); echo "PASS hz ($hzout)"; else fail=$((fail+1)); echo "FAIL hz ($hzout)"; fi
 
 echo "SUMMARY: $pass passed, $fail failed"
+[ $fail = 0 ]
