@@ -18,7 +18,7 @@ directly (Fast DDS, Cyclone DDS and Zenoh networks) and needs no Python, rclpy o
   the node and adds nothing ([test](tools/bench/run_memory.sh)). Recording 1 MB images at 30 Hz: 26 MB instead of 92 MB.
 * **Made for agents too.** `rost2 diagnose` checks a whole robot in one call, and `rost2 mcp` connects Claude,
   Codex and others, [read-only](#for-ai-agents).
-* **Checked, not claimed.** 2,889 checks against the real `ros2` ([how](#is-it-really-the-same)).
+* **Checked, not claimed.** 2,897 checks against the real `ros2` ([how](#is-it-really-the-same)).
 
 ## Switch to it
 
@@ -163,7 +163,7 @@ code and effect. The rest test behaviour, such as leaving the network cleanly.
 
 | What is compared | checks |
 |---|---:|
-| Every command, option, help text and error message | 1,248 |
+| Every command, option, help text and error message | 1,256 |
 | Topics, nodes, services, parameters, actions and `interface show` for every installed type, on Fast DDS and Cyclone DDS | 172 |
 | Bags: record, play, convert, reindex, info, on both | 396 |
 | Launch files (XML, YAML, Python) | 100 |
@@ -176,7 +176,7 @@ code and effect. The rest test behaviour, such as leaving the network cleanly.
 | A machine without ROS | 33 |
 | Python plugins and `rost2-<name>` programs | 40 |
 | Planted robot faults found by `diagnose`, and none on a healthy robot, on Fast DDS, Cyclone DDS and Zenoh | 36 |
-| **Total** | **2,889** |
+| **Total** | **2,897** |
 
 It covers interop both ways: what one tool records, publishes, calls or launches is read back by the other.
 [docs/PARITY.md](docs/PARITY.md) lists every argument. **If the two differ, that is a bug:
@@ -195,6 +195,7 @@ Comparing everything turned up bugs in `ros2` itself. rost2 does what was meant:
 | `component load --log-level` crashes | works, with a number or a name |
 | `security` leaves private keys readable by every user | only by their owner |
 | Ctrl-C twice on `action send_goal` keeps waiting for a server that does not answer | stops |
+| `run` waits in memory next to the node | becomes the node (`ROST2_RUN_WAIT=1` waits and reports like `ros2 run`) |
 | has no `--version` | `rost2 --version` |
 | With Fast DDS, a publisher of `uint8[]` data stops serving other subscribers after a Lyrical one has left | still receives the data |
 
@@ -224,6 +225,11 @@ crates/rost2-bag     rosbag2 files: MCAP and SQLite, compression, splitting
 crates/rost2-launch  XML, YAML and Python launch files
 third_party/rustdds  RustDDS with fixes (ROST2_PATCHES.md)
 ```
+
+## Built with Claude
+
+rost2 was written with Claude Code, an AI coding agent. The checks against the real `ros2` are there so that you do not
+have to trust that: the scripts are in [tools](tools), and you can run them yourself.
 
 ## License
 

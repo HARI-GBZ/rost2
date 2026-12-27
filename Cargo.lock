@@ -3786,7 +3786,7 @@ dependencies = [
 
 [[package]]
 name = "rost2"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -3809,7 +3809,7 @@ dependencies = [
 
 [[package]]
 name = "rost2-bag"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "chrono",
@@ -3825,7 +3825,7 @@ dependencies = [
 
 [[package]]
 name = "rost2-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "serde_json",
@@ -3836,7 +3836,7 @@ dependencies = [
 
 [[package]]
 name = "rost2-dds"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "libc",
@@ -3850,7 +3850,7 @@ dependencies = [
 
 [[package]]
 name = "rost2-launch"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "libc",
@@ -3871,7 +3871,7 @@ dependencies = [
 
 [[package]]
 name = "rost2-zenoh"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "rost2-core",
